@@ -3,21 +3,14 @@
     <type name="Magento\Checkout\Model\CompositeConfigProvider">
         <arguments>
             <argument name="configProviders" xsi:type="array">
-                <item name="redsys_config_provider" xsi:type="object">OAG\Redsys\Model\Ui\RedsysConfigProvider</item>
+                <item name="oag_redsys_config_provider" xsi:type="object">OAG\Redsys\Model\Ui\RedsysConfigProvider</item>
+                <item name="oag_redsys_bizum_config_provider" xsi:type="object">OAG\Redsys\Model\Ui\BizumConfigProvider</item>
             </argument>
         </arguments>
     </type>
     <type name="OAG\Redsys\Observer\KeepQuoteAwaitingNotification">
         <arguments>
             <argument name="logger" xsi:type="object">RedsysLogger</argument>
-        </arguments>
-    </type>
-    <!-- Copied like Paypal/Braintree module -->
-    <type name="Magento\Payment\Model\CcGenericConfigProvider">
-        <arguments>
-            <argument name="methodCodes" xsi:type="array">
-                <item name="oag_redsys" xsi:type="const">OAG\Redsys\Model\Ui\RedsysConfigProvider::CODE</item>
-            </argument>
         </arguments>
     </type>
     <type name="OAG\Redsys\Block\RedsysInfo">

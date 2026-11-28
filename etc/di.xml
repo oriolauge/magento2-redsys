@@ -17,6 +17,17 @@
         </arguments>
     </virtualType>
 
+    <virtualType name="BizumFacade" type="Magento\Payment\Model\Method\Adapter">
+        <arguments>
+            <argument name="code" xsi:type="const">OAG\Redsys\Model\Ui\BizumConfigProvider::CODE</argument>
+            <argument name="formBlockType" xsi:type="string">Magento\Payment\Block\Form</argument>
+            <argument name="infoBlockType" xsi:type="string">OAG\Redsys\Block\BizumInfo</argument>
+            <argument name="valueHandlerPool" xsi:type="object">BizumValueHandlerPool</argument>
+            <argument name="commandPool" xsi:type="object">RedsysCommandPool</argument>
+            <argument name="validatorPool" xsi:type="object">BizumValidatorPool</argument>
+        </arguments>
+    </virtualType>
+
     <!-- Redsys validators infrastructure -->
     <virtualType name="RedsysValidatorPool" type="Magento\Payment\Gateway\Validator\ValidatorPool">
         <arguments>
@@ -31,10 +42,35 @@
         </arguments>
     </virtualType>
 
+    <virtualType name="BizumValidatorPool" type="Magento\Payment\Gateway\Validator\ValidatorPool">
+        <arguments>
+            <argument name="validators" xsi:type="array">
+                <item name="country" xsi:type="string">BizumCountryValidator</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="BizumCountryValidator" type="Magento\Payment\Gateway\Validator\CountryValidator">
+        <arguments>
+            <argument name="config" xsi:type="object">GatewayConfigBizum</argument>
+        </arguments>
+    </virtualType>
+
     <!-- Configuration reader -->
     <type name="OAG\Redsys\Gateway\Config\Redsys">
         <arguments>
             <argument name="methodCode" xsi:type="const">OAG\Redsys\Model\Ui\RedsysConfigProvider::CODE</argument>
+        </arguments>
+    </type>
+
+    <virtualType name="GatewayConfigBizum" type="OAG\Redsys\Gateway\Config\Redsys">
+        <arguments>
+            <argument name="methodCode" xsi:type="const">OAG\Redsys\Model\Ui\BizumConfigProvider::CODE</argument>
+        </arguments>
+    </virtualType>
+
+    <type name="OAG\Redsys\Model\Ui\BizumConfigProvider">
+        <arguments>
+            <argument name="config" xsi:type="object">GatewayConfigBizum</argument>
         </arguments>
     </type>
 
@@ -64,6 +100,19 @@
         </arguments>
     </virtualType>
 
+    <virtualType name="BizumValueHandlerPool" type="Magento\Payment\Gateway\Config\ValueHandlerPool">
+        <arguments>
+            <argument name="handlers" xsi:type="array">
+                <item name="default" xsi:type="string">BizumConfigValueHandler</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="BizumConfigValueHandler" type="Magento\Payment\Gateway\Config\ConfigValueHandler">
+        <arguments>
+            <argument name="configInterface" xsi:type="object">GatewayConfigBizum</argument>
+        </arguments>
+    </virtualType>
+
     <!-- Dedicated logger: everything the module logs goes to var/log/redsys.log -->
     <virtualType name="RedsysLogger" type="Monolog\Logger">
         <arguments>
@@ -87,6 +136,12 @@
     <type name="OAG\Redsys\Block\Info">
         <arguments>
             <argument name="config" xsi:type="object">OAG\Redsys\Gateway\Config\Redsys</argument>
+        </arguments>
+    </type>
+
+    <type name="OAG\Redsys\Block\BizumInfo">
+        <arguments>
+            <argument name="config" xsi:type="object">GatewayConfigBizum</argument>
         </arguments>
     </type>
 

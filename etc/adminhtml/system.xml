@@ -94,6 +94,98 @@
                     </field>
                 </group>
             </group>
+            <group id="oag_redsys_bizum" translate="label" type="text" sortOrder="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Redsys Bizum payments</label>
+                <field id="active" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Enable Bizum Payments</label>
+                    <source_model>Magento\Config\Model\Config\Source\Enabledisable</source_model>
+                </field>
+                <field id="title" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Title</label>
+                    <comment><![CDATA[Payment method title that will be displayed in checkout]]></comment>
+                    <depends>
+                        <field id="active">1</field>
+                    </depends>
+                </field>
+                <field id="environment" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Environment</label>
+                    <source_model>OAG\Redsys\Model\Adminhtml\Source\Environment</source_model>
+                    <comment><![CDATA[Production Enviroment: https://sis.redsys.es/sis/realizarPago/utf-8 <br> Sandbox Enviroment: https://sis-t.redsys.es:25443/sis/realizarPago/utf-8]]></comment>
+                    <depends>
+                        <field id="active">1</field>
+                    </depends>
+                </field>
+                <field id="merchant_code" translate="label comment" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Merchant Number (FUC)</label>
+                    <comment><![CDATA[Identity number that Redsys send to the merchant]]></comment>
+                    <depends>
+                        <field id="active">1</field>
+                    </depends>
+                </field>
+                <field id="merchant_name" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Merchant Name</label>
+                    <validate>validate-length maximum-length-25</validate>
+                    <comment><![CDATA[Merchant name that will be dislpayed in Redsys payment page. If value is empty, will be displayed default value configured in Redsys system.]]></comment>
+                    <depends>
+                        <field id="active">1</field>
+                    </depends>
+                </field>
+                <field id="secret_key" translate="label comment" type="obscure" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Secret Encrypted Key (SHA-256)</label>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <comment><![CDATA[Secret key that Redsys send to the merchant. Use a different key for each environment: the Sandbox key is public in Redsys documentation, so never use it (or reuse it) in a production store.]]></comment>
+                    <depends>
+                        <field id="active">1</field>
+                    </depends>
+                </field>
+                <field id="transaction_type" translate="label comment" type="select" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Transaction Type</label>
+                    <source_model>OAG\Redsys\Model\Adminhtml\Source\TransactionType</source_model>
+                    <comment><![CDATA[Define Transaction Type in Redsys plaform.]]></comment>
+                    <depends>
+                        <field id="active">1</field>
+                    </depends>
+                </field>
+                <field id="terminal" translate="label comment" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Terminal Number</label>
+                    <comment><![CDATA[Terminal number that Redsys send to the merchant.]]></comment>
+                    <depends>
+                        <field id="active">1</field>
+                    </depends>
+                </field>
+                <field id="send_emv3ds" translate="label" type="select" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Send Additional Order data for EMV3DS</label>
+                    <comment><![CDATA[Send optional information to Redsys for better transaction risk check by customer bank.]]></comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <depends>
+                        <field id="active">1</field>
+                    </depends>
+                </field>
+                <field id="sort_order" translate="label" type="text" sortOrder="100" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Sort order</label>
+                    <depends>
+                        <field id="active">1</field>
+                    </depends>
+                </field>
+                <group id="oag_redsys_bizum_country_specific" translate="label" showInDefault="1" showInWebsite="1" sortOrder="100">
+                    <label>Country Specific Settings</label>
+                    <frontend_model>Magento\Config\Block\System\Config\Form\Fieldset</frontend_model>
+                    <depends>
+                        <field id="active">1</field>
+                    </depends>
+                    <field id="allowspecific" translate="label" type="allowspecific" sortOrder="200" showInDefault="1" showInWebsite="1" showInStore="0">
+                        <label>Payment from Applicable Countries</label>
+                        <source_model>Magento\Payment\Model\Config\Source\Allspecificcountries</source_model>
+                        <config_path>payment/oag_redsys_bizum/allowspecific</config_path>
+                    </field>
+                    <field id="specificcountry" translate="label" type="multiselect" sortOrder="210" showInDefault="1" showInWebsite="1" showInStore="0">
+                        <label>Payment from Specific Countries</label>
+                        <source_model>Magento\Directory\Model\Config\Source\Country</source_model>
+                        <can_be_empty>1</can_be_empty>
+                        <config_path>payment/oag_redsys_bizum/specificcountry</config_path>
+                    </field>
+                </group>
+            </group>
         </section>
     </system>
 </config>
