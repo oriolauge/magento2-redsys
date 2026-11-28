@@ -32,7 +32,9 @@
                         type="submit"
                         data-bind="
                         click: placeOrder,
-                        attr: {title: $t('Place Order')}
+                        attr: {title: $t('Place Order')},
+                        css: {disabled: !isPlaceOrderActionAllowed()},
+                        enable: (getCode() == isChecked()) && isPlaceOrderActionAllowed()
                         ">
                     <span data-bind="i18n: 'Place Order'"></span>
                 </button>
