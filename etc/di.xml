@@ -19,9 +19,9 @@
 
     <virtualType name="BizumFacade" type="Magento\Payment\Model\Method\Adapter">
         <arguments>
-            <argument name="code" xsi:type="const">OAG\Redsys\Model\Ui\BizumConfigProvider::CODE</argument>
+            <argument name="code" xsi:type="const">OAG\Redsys\Model\Ui\RedsysConfigProvider::BIZUM_CODE</argument>
             <argument name="formBlockType" xsi:type="string">Magento\Payment\Block\Form</argument>
-            <argument name="infoBlockType" xsi:type="string">OAG\Redsys\Block\BizumInfo</argument>
+            <argument name="infoBlockType" xsi:type="string">OAG\Redsys\Block\Info</argument>
             <argument name="valueHandlerPool" xsi:type="object">BizumValueHandlerPool</argument>
             <argument name="commandPool" xsi:type="object">RedsysCommandPool</argument>
             <argument name="validatorPool" xsi:type="object">BizumValidatorPool</argument>
@@ -64,15 +64,17 @@
 
     <virtualType name="GatewayConfigBizum" type="OAG\Redsys\Gateway\Config\Redsys">
         <arguments>
-            <argument name="methodCode" xsi:type="const">OAG\Redsys\Model\Ui\BizumConfigProvider::CODE</argument>
+            <argument name="methodCode" xsi:type="const">OAG\Redsys\Model\Ui\RedsysConfigProvider::BIZUM_CODE</argument>
         </arguments>
     </virtualType>
 
-    <type name="OAG\Redsys\Model\Ui\BizumConfigProvider">
+    <virtualType name="BizumConfigProvider" type="OAG\Redsys\Model\Ui\RedsysConfigProvider">
         <arguments>
             <argument name="config" xsi:type="object">GatewayConfigBizum</argument>
+            <argument name="code" xsi:type="const">OAG\Redsys\Model\Ui\RedsysConfigProvider::BIZUM_CODE</argument>
+            <argument name="icon" xsi:type="string">OAG_Redsys::images/icon_bizum.png</argument>
         </arguments>
-    </type>
+    </virtualType>
 
     <!-- Commands infrastructure -->
     <virtualType name="RedsysCommandPool" type="Magento\Payment\Gateway\Command\CommandPool">
@@ -136,12 +138,6 @@
     <type name="OAG\Redsys\Block\Info">
         <arguments>
             <argument name="config" xsi:type="object">OAG\Redsys\Gateway\Config\Redsys</argument>
-        </arguments>
-    </type>
-
-    <type name="OAG\Redsys\Block\BizumInfo">
-        <arguments>
-            <argument name="config" xsi:type="object">GatewayConfigBizum</argument>
         </arguments>
     </type>
 

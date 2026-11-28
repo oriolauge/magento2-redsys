@@ -23,12 +23,11 @@ define(
 
         return Component.extend({
             defaults: {
-                template: 'OAG_Redsys/payment/redsys',
-                code: 'oag_redsys'
+                template: 'OAG_Redsys/payment/redsys'
             },
             redirectAfterPlaceOrder: false,
-            cardIcon: function() {
-                return window.checkoutConfig.payment.oag_redsys.icon;
+            cardIcon: function () {
+                return window.checkoutConfig.payment[this.getCode()].icon;
             },
             placeOrder: function (data, event) {
                 var self = this;
@@ -59,7 +58,7 @@ define(
                             //Create post form and redirect to redsys payment page
                             formBuilder.build(
                                 {
-                                    action: window.checkoutConfig.payment.oag_redsys.postUrl,
+                                    action: window.checkoutConfig.payment[self.getCode()].postUrl,
                                     fields: JSON.parse(response)
                                 }
                             ).submit();
