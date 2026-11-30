@@ -31,6 +31,7 @@ define(
 
             /**
              * "Back" from the Redsys page can restore this page with the button still locked.
+             * Only unlock when this method is the one selected.
              *
              * @returns {Object} Chainable.
              */
@@ -39,7 +40,9 @@ define(
 
                 this._super();
                 $(window).on('pageshow', function (event) {
-                    if (event.originalEvent && event.originalEvent.persisted) {
+                    if (event.originalEvent && event.originalEvent.persisted &&
+                        self.isChecked() === self.getCode()
+                    ) {
                         self.unlockPlaceOrder(true);
                     }
                 });
