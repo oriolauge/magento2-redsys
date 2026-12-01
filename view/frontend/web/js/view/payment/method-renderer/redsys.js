@@ -30,33 +30,10 @@ define(
             redirectAfterPlaceOrder: false,
 
             /**
-             * "Back" from the Redsys page can restore this page with the button still locked.
-             * Only unlock when this method is the one selected.
-             *
-             * @returns {Object} Chainable.
-             */
-            initialize: function () {
-                var self = this;
-
-                this._super();
-                $(window).on('pageshow', function (event) {
-                    if (event.originalEvent && event.originalEvent.persisted &&
-                        self.isChecked() === self.getCode()
-                    ) {
-                        self.unlockPlaceOrder(true);
-                    }
-                });
-
-                return this;
-            },
-
-            /**
              * Hide the loader and allow the customer to place the order again.
-             *
-             * @param {Boolean} [forceStop]
              */
-            unlockPlaceOrder: function (forceStop) {
-                fullScreenLoader.stopLoader(forceStop);
+            unlockPlaceOrder: function () {
+                fullScreenLoader.stopLoader();
                 this.isPlaceOrderActionAllowed(true);
             },
 
