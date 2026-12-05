@@ -15,6 +15,13 @@ class Redsys extends \Magento\Payment\Gateway\Config\Config
      */
     const KEY_ACTIVE = 'active';
     const KEY_ENVIRONMENT = 'environment';
+    const KEY_MERCHANT_CODE = 'merchant_code';
+    const KEY_MERCHANT_NAME = 'merchant_name';
+    const KEY_TRANSACTION_TYPE = 'transaction_type';
+    const KEY_TERMINAL = 'terminal';
+    const KEY_SECRET_KEY = 'secret_key';
+    const KEY_SEND_EMV3DS = 'send_emv3ds';
+    const KEY_PAY_METHODS = 'pay_methods';
 
     /**
      * Holds Redsys sandbox URL

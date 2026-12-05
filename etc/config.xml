@@ -9,6 +9,7 @@
                 <order_status>processing</order_status>
                 <payment_action>authorize_capture</payment_action>
                 <title>Redsys Payment Gateway</title>
+                <pay_methods>C</pay_methods>
                 <merchant_code></merchant_code>
                 <merchant_name></merchant_name>
                 <transaction_type>0</transaction_type>
@@ -30,6 +31,7 @@
                 <order_status>processing</order_status>
                 <payment_action>authorize_capture</payment_action>
                 <title>Bizum Payments</title>
+                <pay_methods>z</pay_methods>
                 <merchant_code></merchant_code>
                 <merchant_name></merchant_name>
                 <transaction_type>0</transaction_type>

@@ -5,6 +5,8 @@ use OAG\Redsys\Model\MerchantParameters\Language;
 use OAG\Redsys\Model\MerchantParameters\ProductDescription;
 use OAG\Redsys\Model\MerchantParameters\TotalAmount;
 use OAG\Redsys\Model\MerchantParameters\Emv3ds;
+use OAG\Redsys\Gateway\Config\Pool as ConfigPool;
+use OAG\Redsys\Gateway\Config\Redsys;
 use OAG\Redsys\Model\ConfigInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Store\Model\ScopeInterface;
@@ -52,12 +54,18 @@ class MerchantParameters
     protected $emv3ds;
 
     /**
+     * @var ConfigPool
+     */
+    protected $configPool;
+
+    /**
      * Construct function
      *
      * @param ScopeConfigInterface $scopeConfig
      * @param Currency $currency
      * @param Language $language
      * @param ProductDescription $productDescription
+     * @param ConfigPool $configPool
      */
     public function __construct(
         ScopeConfigInterface $scopeConfig,
@@ -66,7 +74,8 @@ class MerchantParameters
         ProductDescription $productDescription,
         UrlInterface $url,
         TotalAmount $totalAmount,
-        Emv3ds $emv3ds
+        Emv3ds $emv3ds,
+        ConfigPool $configPool
     ) {
         $this->scopeConfig = $scopeConfig;
         $this->currency = $currency;
@@ -75,6 +84,7 @@ class MerchantParameters
         $this->url = $url;
         $this->totalAmount = $totalAmount;
         $this->emv3ds = $emv3ds;
+        $this->configPool = $configPool;
     }
 
     /**
@@ -85,12 +95,14 @@ class MerchantParameters
      */
     public function execute(Quote $quote): string
     {
-        $merchantCode = $this->scopeConfig->getValue(ConfigInterface::XML_PATH_MERCHANT_CODE, ScopeInterface::SCOPE_STORE);
-        $merchantName = $this->scopeConfig->getValue(ConfigInterface::XML_PATH_MERCHANT_NAME, ScopeInterface::SCOPE_STORE);
-        $transaction = $this->scopeConfig->getValue(ConfigInterface::XML_PATH_TRANSACTION_TYPE, ScopeInterface::SCOPE_STORE);
-        $terminal = $this->scopeConfig->getValue(ConfigInterface::XML_PATH_TERMINAL, ScopeInterface::SCOPE_STORE);
+        $methodCode = (string) $quote->getPayment()->getMethod();
+        $config = $this->configPool->get($methodCode);
+        $merchantCode = $config->getValue(Redsys::KEY_MERCHANT_CODE);
+        $merchantName = $config->getValue(Redsys::KEY_MERCHANT_NAME);
+        $transaction = $config->getValue(Redsys::KEY_TRANSACTION_TYPE);
+        $terminal = $config->getValue(Redsys::KEY_TERMINAL);
+        $sendEmv3ds = $config->getValue(Redsys::KEY_SEND_EMV3DS);
         $codeLanguage = $this->scopeConfig->getValue('general/locale/code', ScopeInterface::SCOPE_STORE);
-        $sendEmv3ds = $this->scopeConfig->isSetFlag(ConfigInterface::XML_PATH_SEND_EMV3DS, ScopeInterface::SCOPE_STORE);
 
         /**
          * @todo: missign optionals params:
@@ -108,8 +120,8 @@ class MerchantParameters
             'Ds_Merchant_UrlKO' => $this->url->getUrl(ConfigInterface::CALLBACK_ERROR_URL),
             'Ds_Merchant_ConsumerLanguage' => $this->language->getLanguageByCode($codeLanguage),
             'Ds_Merchant_ProductDescription' => $this->productDescription->execute($quote),
-            'Ds_Merchant_PayMethods' => 'C',
-            'Ds_Merchant_MerchantData' => json_encode(['quote_id' => $quote->getId()])
+            'Ds_Merchant_PayMethods' => $config->getValue(Redsys::KEY_PAY_METHODS),
+            'Ds_Merchant_MerchantData' => json_encode(['quote_id' => $quote->getId(), 'payment_method' => $methodCode])
         ];
 
         if (!empty($merchantName) && strlen($merchantName) <= ConfigInterface::MERCHANT_NAME_MAX_LENGTH) {

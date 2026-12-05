@@ -68,6 +68,16 @@
         </arguments>
     </virtualType>
 
+    <!-- Configuration of each payment method, by method code -->
+    <type name="OAG\Redsys\Gateway\Config\Pool">
+        <arguments>
+            <argument name="configs" xsi:type="array">
+                <item name="oag_redsys" xsi:type="object">OAG\Redsys\Gateway\Config\Redsys</item>
+                <item name="oag_redsys_bizum" xsi:type="object">GatewayConfigBizum</item>
+            </argument>
+        </arguments>
+    </type>
+
     <virtualType name="BizumConfigProvider" type="OAG\Redsys\Model\Ui\RedsysConfigProvider">
         <arguments>
             <argument name="config" xsi:type="object">GatewayConfigBizum</argument>

@@ -1,8 +1,7 @@
 <?php
 namespace OAG\Redsys\Model;
-use OAG\Redsys\Model\ConfigInterface;
-use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Store\Model\ScopeInterface;
+use OAG\Redsys\Gateway\Config\Pool as ConfigPool;
+use OAG\Redsys\Gateway\Config\Redsys;
 use Magento\Framework\Exception\LocalizedException;
 use OAG\Redsys\Model\Base64Url;
 
@@ -16,9 +15,9 @@ class Signature
     const SECRET_KEY_MIN_BYTES = 24;
 
     /**
-     * @var ScopeConfigInterface
+     * @var ConfigPool
      */
-    protected $scopeConfig;
+    protected $configPool;
 
     /**
      * @var OAG\Redsys\Model\Base64Url
@@ -28,14 +27,14 @@ class Signature
     /**
      * @inheritDoc
      *
-     * @param ScopeConfigInterface $scopeConfig
+     * @param ConfigPool $configPool
      * @param Base64Url $base64Url
      */
     public function __construct(
-        ScopeConfigInterface $scopeConfig,
+        ConfigPool $configPool,
         Base64Url $base64Url
     ) {
-        $this->scopeConfig = $scopeConfig;
+        $this->configPool = $configPool;
         $this->base64Url = $base64Url;
     }
 
@@ -44,11 +43,12 @@ class Signature
      *
      * @param string $incrementId
      * @param string $merchantParameters
+     * @param string $methodCode Payment method whose secret key signs the message
      * @return string
      */
-    public function generateRequestSignature(string $incrementId, string $merchantParameters): string
+    public function generateRequestSignature(string $incrementId, string $merchantParameters, string $methodCode): string
     {
-        return base64_encode($this->generateSignature($incrementId, $merchantParameters));
+        return base64_encode($this->generateSignature($incrementId, $merchantParameters, $methodCode));
     }
 
     /**
@@ -56,11 +56,14 @@ class Signature
      *
      * @param string $incrementId
      * @param string $merchantParameters
+     * @param string $methodCode Payment method whose secret key signs the message
      * @return string
      */
-    public function generateResponseSignature(string $incrementId, string $merchantParameters): string
+    public function generateResponseSignature(string $incrementId, string $merchantParameters, string $methodCode): string
     {
-        return $this->base64Url->encode((string) $this->generateSignature($incrementId, $merchantParameters));
+        return $this->base64Url->encode(
+            (string) $this->generateSignature($incrementId, $merchantParameters, $methodCode)
+        );
     }
 
     /**
@@ -68,15 +71,13 @@ class Signature
      *
      * @param string $incrementId
      * @param string $merchantParameters
+     * @param string $methodCode
      * @return string|false
      * @throws LocalizedException
      */
-    protected function generateSignature(string $incrementId, string $merchantParameters)
+    protected function generateSignature(string $incrementId, string $merchantParameters, string $methodCode)
     {
-        $keySha256 = (string) $this->scopeConfig->getValue(
-            ConfigInterface::XML_PATH_SECRET_KEY,
-            ScopeInterface::SCOPE_STORE
-        );
+        $keySha256 = (string) $this->configPool->get($methodCode)->getValue(Redsys::KEY_SECRET_KEY);
 
         /**
          * Fail closed: openssl_encrypt() silently pads a short/empty key with
