@@ -21,7 +21,7 @@
         <arguments>
             <argument name="code" xsi:type="const">OAG\Redsys\Model\Ui\RedsysConfigProvider::BIZUM_CODE</argument>
             <argument name="formBlockType" xsi:type="string">Magento\Payment\Block\Form</argument>
-            <argument name="infoBlockType" xsi:type="string">OAG\Redsys\Block\Info</argument>
+            <argument name="infoBlockType" xsi:type="string">BizumInfo</argument>
             <argument name="valueHandlerPool" xsi:type="object">BizumValueHandlerPool</argument>
             <argument name="commandPool" xsi:type="object">RedsysCommandPool</argument>
             <argument name="validatorPool" xsi:type="object">BizumValidatorPool</argument>
@@ -150,5 +150,10 @@
             <argument name="config" xsi:type="object">OAG\Redsys\Gateway\Config\Redsys</argument>
         </arguments>
     </type>
+    <virtualType name="BizumInfo" type="OAG\Redsys\Block\Info">
+        <arguments>
+            <argument name="config" xsi:type="object">GatewayConfigBizum</argument>
+        </arguments>
+    </virtualType>
 
 </config>
