@@ -264,6 +264,20 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
                 return $this->fail('Quote has not an email', $context, 'critical');
             }
 
+            $processedPayMethod = isset($merchantParameters['ds_processedpaymethod'])
+                ? trim((string) $merchantParameters['ds_processedpaymethod'])
+                : '';
+            // 68 is the Redsys code for Bizum. The field is optional, so a missing value is not a conflict.
+            if ($methodCode === RedsysConfigProvider::BIZUM_CODE
+                && $processedPayMethod !== ''
+                && (int) $processedPayMethod !== 68
+            ) {
+                $this->logger->warning(
+                    '[Redsys] Bizum payment was charged with a different method',
+                    $context + ['ds_processedpaymethod' => $processedPayMethod]
+                );
+            }
+
             $order = $this->placeQuote($quote);
             if (!$order) {
                 return $this->fail('No order has been created', $context, 'critical');
@@ -289,7 +303,8 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
         $this->logger->info('[Redsys] Order placed', $context + [
             'order_id' => $order->getId(),
             'ds_response' => $response,
-            'ds_authorisationcode' => $merchantParameters['ds_authorisationcode'] ?? null
+            'ds_authorisationcode' => $merchantParameters['ds_authorisationcode'] ?? null,
+            'ds_processedpaymethod' => $processedPayMethod !== '' ? $processedPayMethod : null
         ]);
 
         $resultPage = $this->resultJsonFactory->create();
