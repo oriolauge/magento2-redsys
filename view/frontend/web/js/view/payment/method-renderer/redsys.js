@@ -1,6 +1,7 @@
 define(
     [
         'jquery',
+        'mage/translate',
         'Magento_Checkout/js/view/payment/default',
         'Magento_Checkout/js/model/payment/additional-validators',
         'Magento_Checkout/js/action/set-payment-information',
@@ -11,6 +12,7 @@ define(
     ],
     function (
         $,
+        $t,
         Component,
         additionalValidators,
         setPaymentInformationAction,
@@ -18,18 +20,40 @@ define(
         fullScreenLoader,
         formBuilder,
         customerData
-        ) {
+    ) {
         'use strict';
 
         return Component.extend({
             defaults: {
-                template: 'OAG_Redsys/payment/redsys',
-                code: 'oag_redsys'
+                template: 'OAG_Redsys/payment/redsys'
             },
             redirectAfterPlaceOrder: false,
-            cardIcon: function() {
-                return window.checkoutConfig.payment.oag_redsys.icon;
+
+            /**
+             * Hide the loader and allow the customer to place the order again.
+             */
+            unlockPlaceOrder: function () {
+                fullScreenLoader.stopLoader();
+                this.isPlaceOrderActionAllowed(true);
             },
+
+            /**
+             * @returns {String}
+             */
+            cardIcon: function () {
+                return window.checkoutConfig.payment[this.getCode()].icon;
+            },
+
+            /**
+             * Place the order and redirect to Redsys.
+             *
+             * After a successful submit the button stays locked: another click would
+             * change the order id sent to Redsys.
+             *
+             * @param {Object} data
+             * @param {jQuery.Event} event
+             * @returns {Boolean}
+             */
             placeOrder: function (data, event) {
                 var self = this;
 
@@ -47,24 +71,39 @@ define(
                             this.messageContainer,
                             this.getData()
                         )
-                    ).done( function () {
+                    ).done(function () {
                         var deferred = $.Deferred();
+
                         fullScreenLoader.startLoader();
-                        getRedsysPaymentInformationAction(deferred);
-                        $.when(deferred).always(function () {
-                            fullScreenLoader.stopLoader();
-                        }).done(function(response) {
+                        getRedsysPaymentInformationAction(deferred, self.messageContainer);
+                        $.when(deferred).done(function (response) {
+                            var fields;
+
+                            // JSON.parse throws only when the response is 200 and the body is not JSON
+                            try {
+                                fields = JSON.parse(response);
+                            } catch (e) {
+                                self.messageContainer.addErrorMessage({
+                                    message: $t('We are sorry, something was wrong with place order. Try again or select another payment method.')
+                                });
+                                self.unlockPlaceOrder();
+
+                                return;
+                            }
+
                             //Invalidate minicart cache
                             customerData.invalidate(['cart']);
                             //Create post form and redirect to redsys payment page
                             formBuilder.build(
                                 {
-                                    action: window.checkoutConfig.payment.oag_redsys.postUrl,
-                                    fields: JSON.parse(response)
+                                    action: window.checkoutConfig.payment[self.getCode()].postUrl,
+                                    fields: fields
                                 }
                             ).submit();
+                        }).fail(function () {
+                            self.unlockPlaceOrder();
                         });
-                    }).always( function () {
+                    }).fail(function () {
                         self.isPlaceOrderActionAllowed(true);
                     });
 

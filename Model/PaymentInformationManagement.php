@@ -92,11 +92,16 @@ class PaymentInformationManagement implements \OAG\Redsys\Api\RedsysPaymentInfor
             $quote = $this->cartRepository->getActive($cartId);
 
             /**
-             * Only sign a payment for a cart whose saved payment method is Redsys.
+             * Only sign a payment for a cart whose saved payment method is Redsys
+             * or Bizum.
+             *
              * Magento validates the method (availability, country, totals) when the
              * checkout saves it, so this endpoint must not be a way around that.
              */
-            if ($quote->getPayment()->getMethod() !== RedsysConfigProvider::CODE) {
+            if (!in_array($quote->getPayment()->getMethod(), [
+                RedsysConfigProvider::CODE,
+                RedsysConfigProvider::BIZUM_CODE
+            ])) {
                 throw new LocalizedException(
                     __('Redsys is not the payment method selected for this cart.')
                 );
@@ -132,7 +137,11 @@ class PaymentInformationManagement implements \OAG\Redsys\Api\RedsysPaymentInfor
             return json_encode([
                 'Ds_SignatureVersion' => Redsys::SIGNATURE_VERSION,
                 'Ds_MerchantParameters' => $merchantParameters,
-                'Ds_Signature' => $this->signature->generateRequestSignature($incrementId, $merchantParameters)
+                'Ds_Signature' => $this->signature->generateRequestSignature(
+                    $incrementId,
+                    $merchantParameters,
+                    $quote->getPayment()->getMethod()
+                )
             ]);
         } catch (\Exception $e) {
             $this->logger->error($e);

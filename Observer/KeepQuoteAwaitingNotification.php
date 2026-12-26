@@ -67,15 +67,20 @@ class KeepQuoteAwaitingNotification implements ObserverInterface
             return;
         }
 
+        // Card and Bizum both create the order from this quote when Redsys notifies.
         if (!$quote->getReservedOrderId()
-            || $quote->getPayment()->getMethod() !== RedsysConfigProvider::CODE) {
+            || !in_array($quote->getPayment()->getMethod(), [
+                RedsysConfigProvider::CODE,
+                RedsysConfigProvider::BIZUM_CODE
+            ], true)) {
             return;
         }
 
         $checkoutSession->clearQuote();
         $this->logger->info('[Redsys] Quote detached from the session on login: it was sent to Redsys', [
             'quote_id' => $quote->getId(),
-            'reserved_order_id' => $quote->getReservedOrderId()
+            'reserved_order_id' => $quote->getReservedOrderId(),
+            'payment_method' => $quote->getPayment()->getMethod()
         ]);
     }
 }

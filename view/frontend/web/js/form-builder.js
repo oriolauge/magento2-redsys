@@ -14,10 +14,10 @@
              * @returns {*|jQuery}
              */
             build: function (formData) {
-                var formTmpl = mageTemplate('<form action="<%= data.action %>"' +
+                var formTmpl = mageTemplate('<form action="<%- data.action %>"' +
                     ' method="POST" hidden enctype="application/x-www-form-urlencoded">' +
                         '<% _.each(data.fields, function(val, key){ %>' +
-                            '<input value=\'<%= val %>\' name="<%= key %>" type="hidden">' +
+                            '<input value="<%- val %>" name="<%- key %>" type="hidden">' +
                         '<% }); %>' +
                     '</form>');
 

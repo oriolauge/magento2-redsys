@@ -16,9 +16,9 @@ use OAG\Redsys\Model\MerchantParameters\TotalAmount;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Api\CartManagementInterface;
 use Magento\Quote\Api\Data\CartInterface;
-use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Store\Model\ScopeInterface;
-use OAG\Redsys\Model\ConfigInterface;
+use OAG\Redsys\Gateway\Config\Pool as ConfigPool;
+use OAG\Redsys\Gateway\Config\Redsys;
+use OAG\Redsys\Model\Ui\RedsysConfigProvider;
 use OAG\Redsys\Model\MerchantParameters\Currency;
 use Psr\Log\LoggerInterface;
 
@@ -76,9 +76,9 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
     protected $logger;
 
     /**
-     * @var ScopeConfigInterface
+     * @var ConfigPool
      */
-    protected $scopeConfig;
+    protected $configPool;
 
     /**
      * @var Currency
@@ -98,7 +98,7 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
      * @param RequestInterface $request
      * @param RedirectFactory $resultRedirectFactory
      * @param LoggerInterface $logger
-     * @param ScopeConfigInterface $scopeConfig
+     * @param ConfigPool $configPool
      * @param Currency $currency
      */
     public function __construct(
@@ -112,7 +112,7 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
         RequestInterface $request,
         RedirectFactory $resultRedirectFactory,
         LoggerInterface $logger,
-        ScopeConfigInterface $scopeConfig,
+        ConfigPool $configPool,
         Currency $currency
     )
     {
@@ -126,7 +126,7 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
         $this->request = $request;
         $this->resultRedirectFactory = $resultRedirectFactory;
         $this->logger = $logger;
-        $this->scopeConfig = $scopeConfig;
+        $this->configPool = $configPool;
         $this->currency = $currency;
     }
 
@@ -162,8 +162,19 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
         $dsOrder = (string) $dsOrder;
         $context = ['ds_order' => $dsOrder];
 
+        /**
+         * The key that signs the notification depends on the payment method, which
+         * is read from the data that we sent to Redsys. A forged method cannot pass:
+         * the signature is still checked with the key of that method. Payments
+         * started before the method was sent were all paid by card.
+         */
+        $methodCode = $this->getMerchantData($merchantParameters)['payment_method'] ?? RedsysConfigProvider::CODE;
+        if (!is_string($methodCode) || !$this->configPool->has($methodCode)) {
+            return $this->fail('Unknown payment method', $context, 'warning');
+        }
+
         try {
-            $expectedSignature = $this->signature->generateResponseSignature($dsOrder, $rawParameters);
+            $expectedSignature = $this->signature->generateResponseSignature($dsOrder, $rawParameters, $methodCode);
         } catch (\Exception $e) {
             return $this->fail('Signature could not be verified', $context + ['error' => $e->getMessage()], 'critical');
         }
@@ -199,10 +210,23 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
                 );
             }
 
+            /**
+             * The method of the quote can change after the payment was signed,
+             * because the customer can go back to checkout. The order must be
+             * created with the method that was actually paid.
+             */
+            $quoteMethod = (string) $quote->getPayment()->getMethod();
+            if ($quoteMethod !== $methodCode) {
+                return $this->fail(
+                    'Payment method of the quote does not match the paid method',
+                    $context + ['payment_method' => $quoteMethod, 'paid_method' => $methodCode],
+                    'critical'
+                );
+            }
+
             $storeId = $quote->getStoreId();
-            $merchantCode = trim((string) $this->scopeConfig->getValue(
-                ConfigInterface::XML_PATH_MERCHANT_CODE,
-                ScopeInterface::SCOPE_STORE,
+            $merchantCode = trim((string) $this->configPool->get($methodCode)->getValue(
+                Redsys::KEY_MERCHANT_CODE,
                 $storeId
             ));
             if (!isset($merchantParameters['ds_merchantcode'])
@@ -240,6 +264,20 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
                 return $this->fail('Quote has not an email', $context, 'critical');
             }
 
+            $processedPayMethod = isset($merchantParameters['ds_processedpaymethod'])
+                ? trim((string) $merchantParameters['ds_processedpaymethod'])
+                : '';
+            // 68 is the Redsys code for Bizum. The field is optional, so a missing value is not a conflict.
+            if ($methodCode === RedsysConfigProvider::BIZUM_CODE
+                && $processedPayMethod !== ''
+                && (int) $processedPayMethod !== 68
+            ) {
+                $this->logger->warning(
+                    '[Redsys] Bizum payment was charged with a different method',
+                    $context + ['ds_processedpaymethod' => $processedPayMethod]
+                );
+            }
+
             $order = $this->placeQuote($quote);
             if (!$order) {
                 return $this->fail('No order has been created', $context, 'critical');
@@ -265,7 +303,8 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
         $this->logger->info('[Redsys] Order placed', $context + [
             'order_id' => $order->getId(),
             'ds_response' => $response,
-            'ds_authorisationcode' => $merchantParameters['ds_authorisationcode'] ?? null
+            'ds_authorisationcode' => $merchantParameters['ds_authorisationcode'] ?? null,
+            'ds_processedpaymethod' => $processedPayMethod !== '' ? $processedPayMethod : null
         ]);
 
         $resultPage = $this->resultJsonFactory->create();
@@ -344,6 +383,22 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
     }
 
     /**
+     * Get the data that we sent to Redsys in Ds_Merchant_MerchantData
+     *
+     * @param array $merchantParameters keys in lower case
+     * @return array
+     */
+    protected function getMerchantData(array $merchantParameters): array
+    {
+        if (empty($merchantParameters['ds_merchantdata']) || !is_string($merchantParameters['ds_merchantdata'])) {
+            return [];
+        }
+
+        $merchantData = json_decode(urldecode($merchantParameters['ds_merchantdata']), true);
+        return is_array($merchantData) ? $merchantData : [];
+    }
+
+    /**
      * Get quote
      *
      * We send quote_id in request call because reserved_order_id isn't a primary key,
@@ -357,13 +412,7 @@ class Processpayment implements CsrfAwareActionInterface, HttpPostActionInterfac
      */
     protected function getQuote(array $merchantParameters)
     {
-        $merchantData = [];
-        if (!empty($merchantParameters['ds_merchantdata']) && is_string($merchantParameters['ds_merchantdata'])) {
-            $merchantData = json_decode(
-                urldecode($merchantParameters['ds_merchantdata']),
-                true
-            );
-        }
+        $merchantData = $this->getMerchantData($merchantParameters);
 
         try {
             if ($merchantData && !empty($merchantData['quote_id']) && is_numeric($merchantData['quote_id'])) {

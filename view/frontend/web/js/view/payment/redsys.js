@@ -9,17 +9,18 @@ define(
     ) {
         'use strict';
 
-        let config = window.checkoutConfig.payment;
-        const redsysType = 'oag_redsys';
+        var config = window.checkoutConfig.payment,
+            component = 'OAG_Redsys/js/view/payment/method-renderer/redsys',
+            methods = ['oag_redsys', 'oag_redsys_bizum'];
 
-        if (config[redsysType].isActive) {
-            rendererList.push(
-                {
-                    type: redsysType,
-                    component: 'OAG_Redsys/js/view/payment/method-renderer/redsys'
-                }
-            );
-        }
+        methods.forEach(function (method) {
+            if (config[method] && config[method].isActive) {
+                rendererList.push({
+                    type: method,
+                    component: component
+                });
+            }
+        });
 
         /** Add view logic here if needed */
         return Component.extend({});

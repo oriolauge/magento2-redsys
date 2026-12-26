@@ -12,6 +12,7 @@ use Magento\Framework\View\Asset\Repository as AssetRepository;
 final class RedsysConfigProvider implements ConfigProviderInterface
 {
     const CODE = 'oag_redsys';
+    const BIZUM_CODE = 'oag_redsys_bizum';
 
     /**
      * @var Config
@@ -24,16 +25,31 @@ final class RedsysConfigProvider implements ConfigProviderInterface
     private $assetRepository;
 
     /**
-     * @inheritDoc
-     *
+     * @var string
+     */
+    private $code;
+
+    /**
+     * @var string
+     */
+    private $icon;
+
+    /**
      * @param Config $config
+     * @param AssetRepository $assetRepository
+     * @param string $code
+     * @param string $icon
      */
     public function __construct(
         Config $config,
-        AssetRepository $assetRepository
+        AssetRepository $assetRepository,
+        string $code = self::CODE,
+        string $icon = 'OAG_Redsys::images/icon_cards.png'
     ) {
         $this->config = $config;
         $this->assetRepository = $assetRepository;
+        $this->code = $code;
+        $this->icon = $icon;
     }
 
     /**
@@ -45,10 +61,10 @@ final class RedsysConfigProvider implements ConfigProviderInterface
     {
         return [
             'payment' => [
-                self::CODE => [
+                $this->code => [
                     'isActive' => $this->config->isActive(),
                     'postUrl' => $this->config->getEnvironmentUrl(),
-                    'icon' => $this->assetRepository->createAsset('OAG_Redsys::images/icon_cards.png')->getUrl()
+                    'icon' => $this->assetRepository->createAsset($this->icon)->getUrl()
                 ]
             ]
         ];

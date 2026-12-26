@@ -5,7 +5,7 @@
                class="radio"
                data-bind="attr: {'id': getCode()}, value: getCode(), checked: isChecked, click: selectPaymentMethod, visible: isRadioButtonVisible()"/>
         <label class="label oag_redsys-payment-label" data-bind="attr: {'for': getCode()}">
-            <img data-bind="attr: {'src': cardIcon()}" alt="Visa, Mastercard" class="payment-icon" />
+            <img data-bind="attr: {'src': cardIcon(), alt: getTitle()}" class="payment-icon" />
             <span data-bind="text: getTitle()"></span>
         </label>
     </div>
@@ -32,7 +32,9 @@
                         type="submit"
                         data-bind="
                         click: placeOrder,
-                        attr: {title: $t('Place Order')}
+                        attr: {title: $t('Place Order')},
+                        css: {disabled: !isPlaceOrderActionAllowed()},
+                        enable: (getCode() == isChecked()) && isPlaceOrderActionAllowed()
                         ">
                     <span data-bind="i18n: 'Place Order'"></span>
                 </button>
